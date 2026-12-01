@@ -472,7 +472,7 @@ def main() -> None: ...
 - Recorrer el dataset en mini-lotes.
 - Ejecutar forward, cálculo de pérdida, backward y actualización.
 - Devolver el historial de entrenamiento.
-- En `main()`, cargar MNIST, crear el modelo, entrenarlo y guardarlo en `models/model.npz`.
+- En `main()`, cargar MNIST, crear el modelo, entrenarlo y guardarlo en `models/model.npz`. El artefacto entregado para la integración se conserva como `models/modelo_entrenado_mnist.npz`.
 
 **Salida de `train`:**
 
@@ -509,7 +509,7 @@ def evaluate(
 ) -> dict[str, object]: ...
 
 def main(
-    model_path: str = "models/model.npz",
+    model_path: str = "models/modelo_entrenado_mnist.npz",
     data_dir: str = "data",
     results_dir: str = "results",
 ) -> None: ...
@@ -563,7 +563,7 @@ class DigitRecognizerApp:
     def predict_digit(self) -> None: ...
     def run(self) -> None: ...
 
-def main(model_path: str = "models/model.npz") -> None: ...
+def main(model_path: str = "models/modelo_entrenado_mnist.npz") -> None: ...
 ```
 
 **Responsabilidades:**
@@ -602,11 +602,21 @@ def main(model_path: str = "models/model.npz") -> None: ...
 
 ### 7.1 Archivo
 
-Ruta por defecto:
+Ruta por defecto de `NeuralNetwork.save()` / `NeuralNetwork.load()`:
 
 ```text
 models/model.npz
 ```
+
+Artefacto entregado para la integración:
+
+```text
+models/modelo_entrenado_mnist.npz
+```
+
+La evaluación y la interfaz usan el artefacto entregado por defecto. La clase
+`NeuralNetwork` conserva `models/model.npz` como valor por defecto de sus
+métodos para no alterar el módulo del Integrante 2.
 
 Formato: `numpy.savez` (no `pickle`, no `.pkl`, no `joblib`, no frameworks).
 
@@ -663,8 +673,12 @@ Dependencias:
 
 1. Integrante 2 puede avanzar con datos sintéticos mientras Integrante 1 termina el dataset.
 2. Integrante 1 puede validar sus formas y rangos sin depender del modelo.
-3. Integrante 3 puede avanzar con un modelo "falso" o un `.npz` de prueba, pero la integración final usa `models/model.npz`.
+3. Integrante 3 puede avanzar con un modelo "falso" o un `.npz` de prueba, pero la integración final usa `models/modelo_entrenado_mnist.npz`.
 4. La interfaz consume el modelo mediante `NeuralNetwork.load()` y `predict()`; nunca reconstruye la red.
+
+> **Nota:** `train.main()` guarda el modelo como `models/model.npz`; el artefacto
+> entregado y consumido por la evaluación y la interfaz se llama
+> `models/modelo_entrenado_mnist.npz`.
 
 ---
 
@@ -735,6 +749,7 @@ Dependencias:
 6. **La interfaz debe imitar MNIST:** fondo negro, trazo blanco, dígito centrado y escalado a `28 x 28`, con el trazo ocupando aproximadamente `20 x 20`.
 7. **Los valores por defecto** (`H=128`, `epochs=10`, `batch_size=64`, `learning_rate=0.1`) son iniciales y ajustables; no forman parte rígida del contrato.
 8. **Los stubs actuales no contienen lógica**; son solo firmas y documentación para fijar la interfaz.
+9. **El artefacto entrenado entregado para la integración** se llama `models/modelo_entrenado_mnist.npz`; `NeuralNetwork.save()`/`load()` conservan `models/model.npz` como valor por defecto de la clase.
 
 ---
 
@@ -747,6 +762,7 @@ Dependencias:
 | Learning rate definitivo | 0.1 | Integrante 2 |
 | Batch size definitivo | 64 | Integrante 2 |
 | Nombres exactos de archivos de resultados | `evaluation.txt`, `confusion_matrix.png` | Integrante 3 |
+| Nombre del modelo entregado | `models/modelo_entrenado_mnist.npz` | Integrante 2 (entrega) / Integrante 3 (consumo) |
 | Estrategia de centrado del dibujo | recorte + escala a 20x20 + centrado en 28x28 | Integrante 3 |
 | Inclusión de `.venv/` en `.gitignore` | sí, antes de commits | Todo el grupo |
 | Contenido de `requirements.txt` | numpy, matplotlib, pillow | Todo el grupo |

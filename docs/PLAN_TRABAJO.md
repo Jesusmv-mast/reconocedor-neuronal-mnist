@@ -27,7 +27,7 @@ Construir un reconocedor de dígitos manuscritos que:
 | Integrante | Frente | Archivos principales | Entregable clave |
 |---|---|---|---|
 | Integrante 1 | Dataset y preprocesamiento | `src/data/dataset.py`, `src/utils/visualization.py` | `load_mnist()` funcional y utilidades de visualización |
-| Integrante 2 | Red neuronal y entrenamiento | `src/neural_network/*`, `src/training/train.py` | Modelo entrenado y guardado en `models/model.npz` |
+| Integrante 2 | Red neuronal y entrenamiento | `src/neural_network/*`, `src/training/train.py` | Modelo entrenado entregado como `models/modelo_entrenado_mnist.npz` (guardado base: `models/model.npz`) |
 | Integrante 3 | Evaluación e interfaz | `src/evaluation/evaluate.py`, `src/interface/app.py` | Métricas en `results/` e interfaz funcional |
 
 ---
@@ -114,7 +114,7 @@ models/                   (escritura del modelo entrenado)
 
 ### 4.2 Objetivo
 
-Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y guardar sus parámetros en `models/model.npz`.
+Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y guardar sus parámetros en `models/model.npz`. El artefacto entregado para la integración se conserva como `models/modelo_entrenado_mnist.npz`.
 
 ### 4.3 Tareas
 
@@ -152,7 +152,7 @@ Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y
    - Mezcla reproducible por época.
    - Mini-lotes.
    - Historial `{"loss": [...], "accuracy": [...]}`.
-   - `main()` carga MNIST, entrena y guarda `models/model.npz`.
+   - `main()` carga MNIST, entrena y guarda `models/model.npz`. El artefacto entregado se renombra a `models/modelo_entrenado_mnist.npz`.
 
 7. **Validar numéricamente.**
    - Gradientes con diferencias finitas en un lote pequeño.
@@ -171,7 +171,7 @@ Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y
 
 - Necesita de Integrante 1: `load_mnist()` y el formato de datos.
 - Puede avanzar con datos sintéticos mientras el dataset no esté listo.
-- Entrega a Integrante 3: `models/model.npz` y la clase `NeuralNetwork`.
+- Entrega a Integrante 3: `models/modelo_entrenado_mnist.npz` y la clase `NeuralNetwork`.
 
 ### 4.5 Criterios de aceptación
 
@@ -181,7 +181,7 @@ Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y
 - [ ] Backpropagation devuelve las 4 claves.
 - [ ] SGD actualiza pesos y sesgos.
 - [ ] `train()` reduce la pérdida en un subconjunto pequeño.
-- [ ] `models/model.npz` se guarda y se carga sin `pickle`.
+- [ ] `models/model.npz` se guarda y se carga sin `pickle`; el artefacto entregado `models/modelo_entrenado_mnist.npz` existe y se carga correctamente.
 - [ ] `predict()` devuelve dígitos `0..9`.
 - [ ] No se usan frameworks prohibidos.
 
@@ -205,9 +205,9 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
 
 1. **Implementar evaluación.**
    - `confusion_matrix(y_true, y_pred, num_classes=10)`.
-   - `evaluate(model, x_test, y_test)` con accuracy, matriz y predicciones.
-   - `main(model_path="models/model.npz", data_dir="data", results_dir="results")`.
-   - Guardar `results/evaluation.txt` y `results/confusion_matrix.png`.
+   - `evaluate(model, x_test, y_test)` con accuracy, matriz, predicciones y precisión/recall/F1 por clase.
+   - `main(model_path="models/modelo_entrenado_mnist.npz", data_dir="data", results_dir="results")`.
+   - Guardar `results/evaluation.txt`, `results/confusion_matrix.png` y ejemplos de aciertos/errores.
    - No reentrenar el modelo.
 
 2. **Implementar la interfaz Tkinter.**
@@ -215,7 +215,7 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
    - Lienzo para dibujar con el mouse.
    - Botón **Predecir**.
    - Botón **Limpiar**.
-   - Etiqueta para mostrar el dígito y, opcionalmente, la confianza.
+   - Etiqueta para mostrar el dígito, la confianza y las probabilidades de las 10 clases.
    - Manejo de errores si el modelo no existe o el lienzo está vacío.
 
 3. **Implementar `preprocess_canvas`.**
@@ -229,7 +229,7 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
 
 4. **Conectar interfaz y modelo.**
    - Cargar el modelo con `NeuralNetwork.load()`.
-   - Usar `model.predict(sample.reshape(1, -1))[0]`.
+   - Usar `model.predict_proba()` (o `model.predict()`) sobre el vector `(784,)`.
    - No implementar capas ni forward en `app.py`.
 
 5. **Crear pruebas.**
@@ -240,16 +240,18 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
 
 ### 5.4 Dependencias
 
-- Necesita de Integrante 2: `NeuralNetwork` y `models/model.npz`.
+- Necesita de Integrante 2: `NeuralNetwork` y `models/modelo_entrenado_mnist.npz`.
 - Necesita de Integrante 1: datos de prueba y posiblemente utilidades de visualización.
 - Puede avanzar con un `.npz` de prueba o un modelo simulado mientras el entrenamiento real no esté listo.
 
 ### 5.5 Criterios de aceptación
 
 - [ ] `evaluate()` calcula accuracy y matriz de confusión.
+- [ ] `evaluate()` incluye precisión, recall y F1 por clase.
 - [ ] La matriz es `(10, 10)` con filas = real y columnas = predicho.
-- [ ] `main()` genera los archivos en `results/`.
+- [ ] `main()` genera el reporte, la matriz y ejemplos de aciertos/errores en `results/`.
 - [ ] La interfaz permite dibujar, limpiar y predecir.
+- [ ] La interfaz muestra las probabilidades de las 10 clases.
 - [ ] `preprocess_canvas()` devuelve `(784,)` en `[0, 1]`.
 - [ ] La predicción se obtiene del modelo cargado, no de lógica duplicada.
 - [ ] Se informa al usuario si falta el modelo o el lienzo está vacío.
@@ -265,7 +267,7 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
 | H2 | `load_mnist()` validado | Integrante 1 | H1 |
 | H3 | Forward + activaciones + pérdida | Integrante 2 | H1 |
 | H4 | Backprop + SGD + entrenamiento | Integrante 2 | H3 |
-| H5 | Modelo guardado en `models/model.npz` | Integrante 2 | H2, H4 |
+| H5 | Modelo entregado en `models/modelo_entrenado_mnist.npz` | Integrante 2 | H2, H4 |
 | H6 | Evaluación y matriz de confusión | Integrante 3 | H5 |
 | H7 | Interfaz conectada al modelo | Integrante 3 | H5 |
 | H8 | Integración final y pruebas completas | Todo el grupo | H2–H7 |
@@ -302,7 +304,7 @@ Medir el rendimiento del modelo entrenado y ofrecer una interfaz gráfica que pe
 | Formas de datos inconsistentes | Errores en cadena | Validar `(N, 784)` y etiquetas `0..9` en cada frontera |
 | Gradiente mal promediado | Entrenamiento inestable | Gradiente de pérdida ya dividido por `N`; documentado |
 | El dibujo de Tkinter no se parece a MNIST | Predicciones malas en la GUI | Invertir, recortar, escalar a 20x20 y centrar en 28x28 |
-| Modelo no guardado o ruta incorrecta | Evaluación e interfaz fallan | Ruta única `models/model.npz` y error claro |
+| Modelo no guardado o ruta incorrecta | Evaluación e interfaz fallan | Artefacto único `models/modelo_entrenado_mnist.npz` para evaluación/interfaz y error claro |
 | Entrenamiento lento en Python puro | Retraso del equipo | Empezar con subconjuntos pequeños y vectorizar con NumPy |
 | `.venv/` o datos pesados en Git | Repositorio inflado | Acordar `.gitignore` antes de commits |
 | Cambios de firma sin aviso | Bloqueos entre integrantes | Contrato escrito y revisión en cada hito |
@@ -316,7 +318,7 @@ El proyecto se considera terminado cuando:
 
 - [ ] `load_mnist()` entrega los 4 arreglos con formas y rangos correctos.
 - [ ] La red `784 -> H -> 10` entrena y mejora respecto a una línea base.
-- [ ] `models/model.npz` existe y se carga con `allow_pickle=False`.
+- [ ] `models/modelo_entrenado_mnist.npz` existe y se carga con `allow_pickle=False`.
 - [ ] `evaluate()` reporta accuracy y matriz de confusión.
 - [ ] La interfaz permite dibujar, limpiar y predecir.
 - [ ] La predicción de la interfaz usa el modelo entrenado.

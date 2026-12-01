@@ -1,67 +1,103 @@
-"""Bucle de entrenamiento del modelo y guardado de parámetros.
-
-Contrato: docs/CONTRATO_INTEGRACION.md, sección 6.8.
-Responsable: Integrante 2.
-
-Este archivo es un stub de integración. No contiene lógica todavía.
-"""
-
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from src.neural_network.model import NeuralNetwork
+from src.neural_network.backpropagation import compute_gradients
+from src.neural_network.loss import cross_entropy
+
+
+def _one_hot(labels, num_classes=10):
+    """Convierte etiquetas enteras en matrices One-Hot."""
+    encoded = np.zeros((num_classes, labels.size))
+
+    encoded[labels, np.arange(labels.size)] = 1
+
+    return encoded
 
 
 def train(
-    model: "NeuralNetwork",
-    x_train: np.ndarray,
-    y_train: np.ndarray,
-    epochs: int = 10,
-    batch_size: int = 64,
-    learning_rate: float = 0.1,
-    seed: int | None = None,
-    verbose: bool = True,
-) -> dict[str, list[float]]:
-    """Entrena la red neuronal con mini-lotes.
+    model,
+    optimizer,
+    X_train,
+    y_train,
+    epochs=10,
+    batch_size=64,
+):
+    """Entrena la red neuronal mediante mini-batches."""
 
-    Parameters
-    ----------
-    model:
-        Modelo ya instanciado.
-    x_train:
-        Imágenes de entrenamiento con forma ``(N, 784)`` y valores en ``[0, 1]``.
-    y_train:
-        Etiquetas enteras con forma ``(N,)`` y valores en ``[0, 9]``.
-    epochs:
-        Número de épocas.
-    batch_size:
-        Tamaño de cada mini-lote.
-    learning_rate:
-        Tasa de aprendizaje usada por SGD.
-    seed:
-        Semilla opcional para mezclar los datos de forma reproducible.
-    verbose:
-        Si es ``True``, muestra el progreso por época.
+    history = {
+        "loss": [],
+        "accuracy": [],
+    }
 
-    Returns
-    -------
-    dict[str, list[float]]
-        Historial con las claves ``"loss"`` y ``"accuracy"``, cada una con
-        una entrada por época.
-    """
-    raise NotImplementedError(
-        "Pendiente de implementación por el Integrante 2. "
-        "Ver docs/CONTRATO_INTEGRACION.md, sección 6.8."
-    )
+    num_samples = X_train.shape[0]
 
+    for epoch in range(epochs):
 
-def main() -> None:
-    """Carga MNIST, entrena el modelo y lo guarda en ``models/model.npz``."""
-    raise NotImplementedError(
-        "Pendiente de implementación por el Integrante 2. "
-        "Ver docs/CONTRATO_INTEGRACION.md, sección 6.8."
-    )
+        # Mezclar los datos de entrenamiento
+        indices = np.random.permutation(num_samples)
+        X_shuffled = X_train[indices]
+        y_shuffled = y_train[indices]
+
+        epoch_loss = 0.0
+        correct_predictions = 0
+
+        # Recorrer los mini-batches
+        for start in range(0, num_samples, batch_size):
+
+            end = start + batch_size
+
+            X_batch = X_shuffled[start:end]
+            y_batch = y_shuffled[start:end]
+
+            # Adaptar dimensiones para la red neuronal
+            X_batch = X_batch.T
+
+            # Convertir etiquetas a One-Hot
+            y_one_hot = _one_hot(y_batch)
+
+            # Forward Propagation
+            probabilities, cache = model.forward(X_batch)
+
+            # Calcular pérdida
+            batch_loss = cross_entropy(
+                probabilities,
+                y_one_hot,
+            )
+
+            # Backpropagation
+            gradients = compute_gradients(
+                model,
+                cache,
+                y_one_hot,
+            )
+
+            # Actualizar pesos y sesgos
+            optimizer.update(model, gradients)
+
+            # Acumular métricas
+            batch_samples = y_batch.size
+            epoch_loss += batch_loss * batch_samples
+
+            predictions = np.argmax(
+                probabilities,
+                axis=0,
+            )
+
+            correct_predictions += np.sum(
+                predictions == y_batch
+            )
+
+        # Métricas de la época
+        epoch_loss /= num_samples
+        epoch_accuracy = correct_predictions / num_samples
+
+        history["loss"].append(epoch_loss)
+        history["accuracy"].append(epoch_accuracy)
+
+        print(
+            f"Época {epoch + 1}/{epochs} | "
+            f"Loss: {epoch_loss:.4f} | "
+            f"Accuracy: {epoch_accuracy:.4f}"
+        )
+
+    return history

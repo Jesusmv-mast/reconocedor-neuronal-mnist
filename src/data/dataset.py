@@ -1,3 +1,4 @@
+
 """Carga y preprocesamiento del dataset MNIST.
 
 Contrato: docs/CONTRATO_INTEGRACION.md, sección 6.1.
@@ -5,7 +6,7 @@ Responsable: Integrante 1.
 
 MNIST se obtiene de OpenML con ``fetch_openml`` (``mnist_784``, versión 1).
 OpenML entrega las 70 000 muestras en el orden canónico: las primeras
-60 000 son de entrenamiento y las últimas 10 000 de prueba.
+60 000 son de entrenamiento y las últimas 10 000 son de prueba.
 
 La primera llamada descarga el dataset y lo cachea en ``<data_dir>/mnist.npz``;
 las siguientes leen esa caché directamente.
@@ -54,9 +55,10 @@ def _load_from_openml(
             name="mnist_784",
             version=1,
             as_frame=False,
+            parser="liac-arff",
             data_home=str(data_dir),
         )
-    except OSError as exc:  # red caída, timeout, HTTP 4xx/5xx
+    except OSError as exc:
         raise FileNotFoundError(
             f"No se pudo descargar MNIST desde OpenML: {exc}"
         ) from exc
@@ -75,7 +77,7 @@ def _load_from_openml(
 def _read_cache(
     cache_path: Path,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
-    """Devuelve el dataset cacheado, o ``None`` si falta o está corrupto."""
+    """Devuelve el dataset cacheado, o None si falta o está corrupto."""
     if not cache_path.is_file():
         return None
 
@@ -88,8 +90,9 @@ def _read_cache(
                 data["y_test"],
             )
         _validate(*arrays)
-    except Exception:  # archivo truncado, clave ausente o datos inválidos
+    except Exception:
         return None
+
     return arrays
 
 
@@ -106,10 +109,10 @@ def load_mnist(
     Returns
     -------
     tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
-        ``x_train`` con forma ``(60000, 784)`` y valores en ``[0, 1]``,
-        ``y_train`` con forma ``(60000,)`` y enteros en ``[0, 9]``,
-        ``x_test`` con forma ``(10000, 784)`` y valores en ``[0, 1]``,
-        ``y_test`` con forma ``(10000,)`` y enteros en ``[0, 9]``.
+        ``x_train`` con forma (60000, 784) y valores en [0, 1],
+        ``y_train`` con forma (60000,) y enteros en [0, 9],
+        ``x_test`` con forma (10000, 784) y valores en [0, 1],
+        ``y_test`` con forma (10000,) y enteros en [0, 9].
 
     Raises
     ------
@@ -128,6 +131,7 @@ def load_mnist(
 
     x_train, y_train, x_test, y_test = _load_from_openml(data_path)
     _validate(x_train, y_train, x_test, y_test)
+
     np.savez(
         cache_path,
         x_train=x_train,
@@ -135,4 +139,5 @@ def load_mnist(
         x_test=x_test,
         y_test=y_test,
     )
+
     return x_train, y_train, x_test, y_test

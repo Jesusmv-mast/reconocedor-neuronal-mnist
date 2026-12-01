@@ -1,5 +1,22 @@
-# Datos de MNIST (ARFF de OpenML y caché .npz): pesados, no van a Git
-data/
 
-# Parámetros entrenados del modelo
-models/
+# Entorno virtual
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.py[cod]
+# Configuracion del editor
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+*.tmp
+*.log
+data/mnist.npz
+data/openml/
+/data/

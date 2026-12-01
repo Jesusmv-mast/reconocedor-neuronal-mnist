@@ -1,33 +1,98 @@
+"""Cálculo manual de gradientes mediante retropropagación.
+
+Contrato: ``docs/CONTRATO_INTEGRACION.md``, sección 6.6.
+Responsable: Integrante 2.
+
+Convención del contrato:
+``X: (N, 784)``, ``W1: (784, H)``, ``b1: (H,)``,
+``W2: (H, 10)``, ``b2: (10,)`` y ``A2: (N, 10)``.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import numpy as np
 
-from src.neural_network.activations import relu_derivative
+from src.neural_network.activations import get_activation
+from src.neural_network.loss import cross_entropy_gradient
+
+if TYPE_CHECKING:
+    from src.neural_network.model import NeuralNetwork
 
 
-def compute_gradients(model, cache, y_true):
-    """Calcula los gradientes de pesos y sesgos mediante Backpropagation."""
+def backward(
+    model: "NeuralNetwork",
+    x: np.ndarray,
+    y_true: np.ndarray,
+    cache: dict | None = None,
+) -> dict[str, np.ndarray]:
+    """Calcula los gradientes de ``W1``, ``b1``, ``W2`` y ``b2``.
 
-    X = cache["X"]
-    Z1 = cache["Z1"]
-    A1 = cache["A1"]
-    A2 = cache["A2"]
+    Parameters
+    ----------
+    model:
+        Instancia de ``NeuralNetwork`` con los pesos actuales.
+    x:
+        Lote de entrada con forma ``(N, input_size)``.
+    y_true:
+        Etiquetas one-hot con forma ``(N, output_size)``.
+    cache:
+        Cache opcional de un forward previo. Si es ``None``, se ejecuta el
+        forward internamente.
 
-    m = X.shape[1]
+    Returns
+    -------
+    dict[str, np.ndarray]
+        Diccionario con las claves ``"W1"``, ``"b1"``, ``"W2"`` y ``"b2"``,
+        con las mismas formas que los parámetros del modelo. Los gradientes
+        ya están promediados por el tamaño del lote.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    y_true = np.asarray(y_true, dtype=np.float64)
 
-    # Gradientes de la capa de salida
-    dZ2 = A2 - y_true
-    dW2 = (dZ2 @ A1.T) / m
-    db2 = np.sum(dZ2, axis=1, keepdims=True) / m
+    if cache is None:
+        _, cache = model.forward(x, return_cache=True)
 
-    # Gradientes de la capa oculta
-    dZ1 = (model.W2.T @ dZ2) * relu_derivative(Z1)
-    dW1 = (dZ1 @ X.T) / m
-    db1 = np.sum(dZ1, axis=1, keepdims=True) / m
+    try:
+        a0 = np.asarray(cache["a0"], dtype=np.float64)
+        z1 = np.asarray(cache["z1"], dtype=np.float64)
+        a1 = np.asarray(cache["a1"], dtype=np.float64)
+        a2 = np.asarray(cache["a2"], dtype=np.float64)
+    except KeyError as exc:
+        raise ValueError(
+            "El cache debe contener las claves 'a0', 'z1', 'a1' y 'a2'."
+        ) from exc
 
-    gradients = {
-        "dW1": dW1,
-        "db1": db1,
-        "dW2": dW2,
-        "db2": db2,
+    if a0.shape != x.shape:
+        raise ValueError(
+            "El cache no corresponde a la entrada recibida: "
+            f"{a0.shape} frente a {x.shape}."
+        )
+    if y_true.shape != a2.shape:
+        raise ValueError(
+            "y_true y la salida del modelo deben tener la misma forma; "
+            f"se recibieron {y_true.shape} y {a2.shape}."
+        )
+    if a0.shape[0] == 0:
+        raise ValueError("El lote no puede estar vacío.")
+
+    _, activation_derivative = get_activation(model.hidden_activation)
+
+    # Softmax + Cross-Entropy ya entrega dZ2 promediado por el lote.
+    dz2 = cross_entropy_gradient(y_true, a2)
+
+    dw2 = a1.T @ dz2
+    db2 = np.sum(dz2, axis=0)
+
+    da1 = dz2 @ model.W2.T
+    dz1 = da1 * activation_derivative(z1)
+    dw1 = a0.T @ dz1
+    db1 = np.sum(dz1, axis=0)
+
+    return {
+        "W1": dw1,
+        "b1": db1,
+        "W2": dw2,
+        "b2": db2,
     }
-
-    return gradients

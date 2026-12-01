@@ -1,0 +1,16 @@
+# Reconocedor Neuronal de Dígitos Manuscritos (MNIST)
+# Entorno de desarrollo: Python 3.14.4 (ver .venv/)
+# Instalación: python -m pip install -r requirements.txt
+
+# --- Dependencias directas del proyecto ---
+numpy==2.3.5
+matplotlib==3.11.2
+pillow==13.0.0
+
+# Carga de MNIST vía OpenML (decisión del Integrante 1, ver docstring de
+# src/data/dataset.py). scipy, pandas, joblib y threadpoolctl son
+# dependencias transitivas de scikit-learn, se fijan aquí para que el
+# entorno del equipo sea reproducible.
+scikit-learn==1.9.1
+scipy==1.18.1
+pandas==3.0.6

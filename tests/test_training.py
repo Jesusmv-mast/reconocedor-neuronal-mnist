@@ -247,6 +247,52 @@ class TrainingValidationTest(unittest.TestCase):
         self.assertIn("accuracy", history)
         self.assertEqual(len(history["loss"]), 2)
 
+    def test_entrenamiento_actualiza_parametros(self):
+        """Verifica que train() realmente modifica los parámetros del modelo."""
+        model = NeuralNetwork(input_size=4, hidden_size=8, output_size=3, seed=0)
+
+        # Guardar pesos antes del entrenamiento
+        weights_before = {
+            "W1": model.W1.copy(),
+            "b1": model.b1.copy(),
+            "W2": model.W2.copy(),
+            "b2": model.b2.copy(),
+        }
+
+        # Datos de entrenamiento simples
+        x = np.array([[0.5, 0.2, 0.1, 0.6], [0.3, 0.1, 0.6, 0.7]], dtype=np.float64)
+        y = np.array([0, 1], dtype=np.int64)
+
+        # Entrenar con pocas épocas y batch_size=2
+        history = train(
+            model,
+            x,
+            y,
+            epochs=5,
+            batch_size=2,
+            learning_rate=0.5,
+            seed=0,
+            verbose=False,
+        )
+
+        # Verificar que los pesos cambiaron
+        for name in ("W1", "b1", "W2", "b2"):
+            weights_after = getattr(model, name)
+            weights_before_val = weights_before[name]
+
+            # Los pesos deberían haber cambiado (no deberían ser idénticos)
+            diff = np.max(np.abs(weights_after - weights_before_val))
+            self.assertGreater(
+                diff, 1e-6,
+                f"El parámetro {name} no fue actualizado durante el entrenamiento. "
+                f"Máxima diferencia: {diff:.2e}",
+            )
+
+        # También verificar que el historial tiene pérdida y accuracy
+        self.assertIn("loss", history)
+        self.assertIn("accuracy", history)
+        self.assertEqual(len(history["loss"]), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

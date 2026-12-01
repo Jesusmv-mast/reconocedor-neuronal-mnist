@@ -14,6 +14,7 @@ import numpy as np
 from src.neural_network.backpropagation import backward
 from src.neural_network.loss import cross_entropy
 from src.neural_network.model import NeuralNetwork
+from src.neural_network.optimizer import SGD
 
 
 def _one_hot(labels: np.ndarray, num_classes: int = 10) -> np.ndarray:
@@ -155,6 +156,8 @@ def train(
             f"{batch_size} > {num_samples}."
         )
 
+    optimizer = SGD(learning_rate=learning_rate)
+
     rng = np.random.default_rng(seed)
     history: dict[str, list[float]] = {
         "loss": [],
@@ -186,6 +189,8 @@ def train(
                 y_one_hot,
                 cache=cache,
             )
+
+            optimizer.step(model, gradients)
 
             epoch_loss += batch_loss * y_batch.size
 

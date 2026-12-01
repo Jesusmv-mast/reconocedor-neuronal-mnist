@@ -1,37 +1,41 @@
+"""Script manual de entrenamiento sobre un subconjunto de MNIST.
+
+Este archivo no forma parte de la suite automatizada de ``tests/``.
+Se ejecuta manualmente con ``python test_train.py``.
+"""
 
 from src.data.dataset import load_mnist
 from src.neural_network.model import NeuralNetwork
-from src.neural_network.optimizer import SGD
 from src.training.train import train
 
 
-print("Cargando MNIST...")
+def main() -> None:
+    print("Cargando MNIST...")
 
-X_train, y_train, X_test, y_test = load_mnist()
+    x_train, y_train, _, _ = load_mnist()
 
-print("Dataset cargado.")
-print("Usaremos 5.000 imágenes para esta prueba.")
+    print("Dataset cargado.")
+    print("Usaremos 5.000 imágenes para esta prueba.")
 
-# Seleccionar un subconjunto de entrenamiento
-X_subset = X_train[:5000]
-y_subset = y_train[:5000]
+    x_subset = x_train[:5000]
+    y_subset = y_train[:5000]
 
-# Crear modelo
-model = NeuralNetwork(hidden_size=128)
+    model = NeuralNetwork(hidden_size=128, seed=42)
 
-# Crear optimizador
-optimizer = SGD(learning_rate=0.01)
+    history = train(
+        model,
+        x_subset,
+        y_subset,
+        epochs=5,
+        batch_size=64,
+        learning_rate=0.01,
+        seed=42,
+    )
 
-# Entrenar
-history = train(
-    model,
-    optimizer,
-    X_subset,
-    y_subset,
-    epochs=5,
-    batch_size=64,
-)
+    print("\nEntrenamiento con MNIST completado.")
+    print("Loss:", history["loss"])
+    print("Accuracy:", history["accuracy"])
 
-print("\nEntrenamiento con MNIST completado.")
-print("Loss:", history["loss"])
-print("Accuracy:", history["accuracy"])
+
+if __name__ == "__main__":
+    main()

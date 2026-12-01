@@ -1,0 +1,5 @@
+# Datos de MNIST (ARFF de OpenML y caché .npz): pesados, no van a Git
+data/
+
+# Parámetros entrenados del modelo
+models/

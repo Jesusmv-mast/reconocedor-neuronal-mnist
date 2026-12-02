@@ -10,7 +10,7 @@ capas, pesos, forward propagation ni entrenamiento.
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps, ImageTk
@@ -169,6 +169,11 @@ class DigitRecognizerApp:
             text="Limpiar",
             command=self.clear_canvas,
         ).pack(side="left", padx=4)
+        ttk.Button(
+            buttons,
+            text="Guardar",
+            command=self.save_drawing,
+        ).pack(side="left", padx=4)
 
         ttk.Label(
             left,
@@ -269,6 +274,50 @@ class DigitRecognizerApp:
         self.confidence_var.set("Confianza: —")
         self.status_var.set("Lienzo limpio. Dibuja un dígito del 0 al 9.")
         self._draw_probability_placeholder()
+
+    def save_drawing(self) -> None:
+        """Guarda el dibujo actual del canvas a un archivo PNG.
+
+        Abre un diálogo para elegir la ubicación y nombre del archivo.
+        Verifica que el canvas tenga trazos antes de guardar.
+        """
+        # Verificar que haya algún trazo en el canvas
+        import numpy as np
+        pixels = np.asarray(self.image, dtype=np.float64)
+        if not np.any(pixels > 0):
+            messagebox.showwarning(
+                "Lienzo vacío",
+                "No hay ningún trazo en el canvas para guardar.",
+                parent=self.master,
+            )
+            return
+
+        # Abrir diálogo para elegir ubicación y nombre
+        filepath = filedialog.asksaveasfilename(
+            title="Guardar dibujo",
+            defaultextension=".png",
+            filetypes=[
+                ("Archivo PNG", "*.png"),
+                ("Todos los archivos", "*.*"),
+            ],
+            initialdir=r"C:\2 SEM 2026\Estructura de datos II\Proyecto-feria\reconocedor-neuronal-mnist",
+        )
+
+        # Si el usuario canceló el diálogo, no hacer nada
+        if not filepath:
+            return
+
+        # Guardar la imagen
+        try:
+            self.image.save(filepath)
+            self.status_var.set(f"Dibujo guardado: {filepath}")
+        except Exception as exc:
+            messagebox.showerror(
+                "Error al guardar",
+                f"No se pudo guardar el dibujo:\n{exc}",
+                parent=self.master,
+            )
+
 
     def predict_digit(self) -> None:
         """Procesa el dibujo y muestra la predicción del modelo."""

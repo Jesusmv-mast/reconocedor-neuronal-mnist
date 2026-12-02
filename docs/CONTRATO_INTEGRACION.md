@@ -2,7 +2,7 @@
 
 **Proyecto:** Reconocedor Neuronal de Dígitos Manuscritos mediante una Red Neuronal
 **Dataset:** MNIST
-**Stack permitido:** Python, NumPy, Matplotlib, Tkinter y Pillow
+**Stack permitido:** Python, NumPy, Matplotlib, Tkinter y Pillow (+ `scikit-learn` únicamente para la carga de MNIST vía `fetch_openml`; es una dependencia preexistente del proyecto, no introducida por el data augmentation)
 **Versión del contrato:** 1.0
 **Estado:** acordado para el desarrollo paralelo de los 3 integrantes
 
@@ -51,6 +51,7 @@ No se permite delegar el entrenamiento ni la inferencia a una biblioteca de deep
 | Archivo | Responsable | Propósito |
 |---|---|---|
 | `src/data/dataset.py` | Integrante 1 | Descarga, carga y preprocesamiento de MNIST |
+| `src/data/augmentation.py` | Integrante 1 | Data augmentation (rotación/shift/zoom/grosor) para mitigar el domain shift |
 | `src/utils/visualization.py` | Integrante 1 | Utilidades de visualización |
 | `src/neural_network/model.py` | Integrante 2 | Definición del modelo, forward y persistencia |
 | `src/neural_network/activations.py` | Integrante 2 | Funciones de activación y derivadas |
@@ -206,6 +207,43 @@ def load_mnist(data_dir: str = "data") -> tuple[np.ndarray, np.ndarray, np.ndarr
 - `ValueError` si los archivos tienen formas o rangos inesperados.
 
 **Prohibido:** devolver imágenes 2D, etiquetas one-hot o datos sin normalizar.
+
+---
+
+### 6.1.1 `src/data/augmentation.py` — Integrante 1
+
+Módulo de **data augmentation** usado solo durante el entrenamiento. Su
+propósito es mitigar el *domain shift* entre MNIST (centrado por centro de
+masa) y los dibujos de usuario que pasan por `preprocess_canvas()`. Usa
+únicamente NumPy y Pillow; no depende de scipy ni de frameworks de deep
+learning.
+
+```python
+def normalize_geometry(images: np.ndarray) -> np.ndarray: ...
+def augment_batch(
+    images: np.ndarray,
+    labels: np.ndarray,
+    seed: int | None = None,
+) -> tuple[np.ndarray, np.ndarray]: ...
+def build_augmented_dataset(
+    images: np.ndarray,
+    labels: np.ndarray,
+    copies: int = 1,
+    seed: int | None = None,
+) -> tuple[np.ndarray, np.ndarray]: ...
+```
+
+**Responsabilidades:**
+
+- `normalize_geometry`: replica la geometría de `preprocess_canvas()`
+  (recorte por bounding box, escalado a 20x20 y centrado en 28x28).
+- `augment_batch`: aplica de forma probabilística rotación leve
+  (-15°..15°), desplazamiento de ±3 px, zoom de 0.85x..1.15x y variación de
+  grosor (`MaxFilter`/`MinFilter` 3x3), devolviendo `(N, 784)` en `[0, 1]`.
+- `build_augmented_dataset`: concatena los originales con `copies` versiones
+  aumentadas (con `copies=1` el dataset pasa de 60.000 a 120.000 muestras).
+
+**Prohibido:** usarlo en inferencia o modificar con él `preprocess_canvas()`.
 
 ---
 
@@ -462,7 +500,7 @@ def train(
 ) -> dict[str, list[float]]:
     ...
 
-def main() -> None: ...
+def main(output_path: str = "models/modelo_entrenado_mnist.npz") -> None: ...
 ```
 
 **Responsabilidades:**
@@ -472,7 +510,11 @@ def main() -> None: ...
 - Recorrer el dataset en mini-lotes.
 - Ejecutar forward, cálculo de pérdida, backward y actualización.
 - Devolver el historial de entrenamiento.
-- En `main()`, cargar MNIST, crear el modelo, entrenarlo y guardarlo en `models/model.npz`. El artefacto entregado para la integración se conserva como `models/modelo_entrenado_mnist.npz`.
+- En `main()`, cargar MNIST, normalizar su geometría con
+  `normalize_geometry()`, generar el dataset aumentado con
+  `build_augmented_dataset()` (60.000 → 120.000 muestras), entrenar 20
+  épocas y guardar el modelo en `output_path` (por defecto
+  `models/modelo_entrenado_mnist.npz`).
 
 **Salida de `train`:**
 
@@ -676,9 +718,11 @@ Dependencias:
 3. Integrante 3 puede avanzar con un modelo "falso" o un `.npz` de prueba, pero la integración final usa `models/modelo_entrenado_mnist.npz`.
 4. La interfaz consume el modelo mediante `NeuralNetwork.load()` y `predict()`; nunca reconstruye la red.
 
-> **Nota:** `train.main()` guarda el modelo como `models/model.npz`; el artefacto
-> entregado y consumido por la evaluación y la interfaz se llama
-> `models/modelo_entrenado_mnist.npz`.
+> **Nota:** `train.main()` guarda por defecto en
+> `models/modelo_entrenado_mnist.npz` (y acepta `--output` para escribir en
+> una ruta separada); es el artefacto entregado y consumido por la
+> evaluación y la interfaz. `models/model.npz` queda como guardado base
+> histórico de la clase.
 
 ---
 
@@ -747,7 +791,7 @@ Dependencias:
 4. **La matriz de confusión usa filas = real, columnas = predicho.**
 5. **El modelo se guarda como `.npz`**, nunca como `.pkl`.
 6. **La interfaz debe imitar MNIST:** fondo negro, trazo blanco, dígito centrado y escalado a `28 x 28`, con el trazo ocupando aproximadamente `20 x 20`.
-7. **Los valores por defecto** (`H=128`, `epochs=10`, `batch_size=64`, `learning_rate=0.1`) son iniciales y ajustables; no forman parte rígida del contrato.
+7. **Los valores por defecto** (`H=128`, `batch_size=64`, `learning_rate=0.1`) son iniciales y ajustables. `train()` conserva `epochs=10` como valor por defecto, pero `main()` entrena con `epochs=20` y data augmentation.
 8. **Los stubs actuales no contienen lógica**; son solo firmas y documentación para fijar la interfaz.
 9. **El artefacto entrenado entregado para la integración** se llama `models/modelo_entrenado_mnist.npz`; `NeuralNetwork.save()`/`load()` conservan `models/model.npz` como valor por defecto de la clase.
 
@@ -758,13 +802,14 @@ Dependencias:
 | Tema | Valor propuesto | Responsable de confirmar |
 |---|---|---|
 | Tamaño de capa oculta definitivo | 128 | Integrante 2 |
-| Número de épocas definitivo | 10 | Integrante 2 |
+| Número de épocas definitivo | 20 (con data augmentation; `train()` conserva 10 por defecto) | Integrante 2 |
 | Learning rate definitivo | 0.1 | Integrante 2 |
 | Batch size definitivo | 64 | Integrante 2 |
+| Data augmentation | `src/data/augmentation.py`: rotación, shift, zoom y grosor | Integrante 1 |
 | Nombres exactos de archivos de resultados | `evaluation.txt`, `confusion_matrix.png` | Integrante 3 |
 | Nombre del modelo entregado | `models/modelo_entrenado_mnist.npz` | Integrante 2 (entrega) / Integrante 3 (consumo) |
 | Estrategia de centrado del dibujo | recorte + escala a 20x20 + centrado en 28x28 | Integrante 3 |
 | Inclusión de `.venv/` en `.gitignore` | sí, antes de commits | Todo el grupo |
-| Contenido de `requirements.txt` | numpy, matplotlib, pillow | Todo el grupo |
+| Contenido de `requirements.txt` | numpy, matplotlib, pillow, scikit-learn | Todo el grupo |
 
 Cualquier cambio en esta tabla debe reflejarse también en el documento de plan de trabajo y en el código correspondiente.

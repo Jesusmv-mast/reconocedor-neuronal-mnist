@@ -213,14 +213,38 @@ def train(
     return history
 
 
-def main() -> None:
-    """Carga MNIST, entrena el modelo y lo guarda en ``models/model.npz``."""
-    # Se importa aquí para que importar ``train`` no cargue scikit-learn ni
-    # intente acceder a datos. El contrato indica que el dataset lo entrega
-    # ``load_mnist``.
+def main(output_path: str = "models/modelo_entrenado_mnist.npz") -> None:
+    """Entrena con augmentation y guarda el modelo en ``output_path``.
+
+    Antes de entrenar se normaliza la geometría de las imágenes de MNIST con
+    el mismo criterio que ``preprocess_canvas()`` y se añade una copia
+    aumentada por imagen (rotación, desplazamiento, zoom y grosor), de modo
+    que el dataset efectivo pasa de 60.000 a 120.000 muestras.
+
+    Por defecto guarda en la ruta de producción; ``--output`` permite
+    escribir en una ruta separada para comparar versiones antes de promover.
+    """
+    # Se importan aquí para que importar ``train`` no cargue scikit-learn
+    # ni intente acceder a datos.
+    from src.data.augmentation import (
+        build_augmented_dataset,
+        normalize_geometry,
+    )
     from src.data.dataset import load_mnist
 
     x_train, y_train, _, _ = load_mnist()
+
+    print("Normalizando geometria de MNIST (crop + 20px + centrado)...")
+    x_normalized = normalize_geometry(x_train)
+
+    print("Generando dataset aumentado (1 copia por imagen)...")
+    x_augmented, y_augmented = build_augmented_dataset(
+        x_normalized,
+        y_train,
+        copies=1,
+        seed=42,
+    )
+    print(f"Muestras de entrenamiento: {x_augmented.shape[0]}")
 
     model = NeuralNetwork(
         input_size=784,
@@ -232,18 +256,28 @@ def main() -> None:
 
     train(
         model,
-        x_train,
-        y_train,
-        epochs=10,
+        x_augmented,
+        y_augmented,
+        epochs=20,
         batch_size=64,
         learning_rate=0.1,
         seed=42,
         verbose=True,
     )
 
-    model.save("models/model.npz")
-    print("Modelo guardado en models/model.npz")
+    model.save(output_path)
+    print(f"Modelo guardado en {output_path}")
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Entrena el reconocedor MNIST con augmentation.",
+    )
+    parser.add_argument(
+        "--output",
+        default="models/modelo_entrenado_mnist.npz",
+        help="Ruta donde guardar el modelo entrenado (.npz).",
+    )
+    main(parser.parse_args().output)

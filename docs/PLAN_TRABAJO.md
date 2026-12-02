@@ -20,13 +20,15 @@ Construir un reconocedor de dígitos manuscritos que:
 
 **Restricción académica:** no se permite TensorFlow, Keras ni PyTorch. La red, el entrenamiento y la retropropagación son manuales.
 
+**Stack de librerías:** Python, NumPy, Matplotlib, Tkinter y Pillow. Se usa además `scikit-learn` únicamente para descargar MNIST vía `fetch_openml` (dependencia preexistente del proyecto). El data augmentation usa solo NumPy y Pillow.
+
 ---
 
 ## 2. Resumen de asignaciones
 
 | Integrante | Frente | Archivos principales | Entregable clave |
 |---|---|---|---|
-| Integrante 1 | Dataset y preprocesamiento | `src/data/dataset.py`, `src/utils/visualization.py` | `load_mnist()` funcional y utilidades de visualización |
+| Integrante 1 | Dataset y preprocesamiento | `src/data/dataset.py`, `src/data/augmentation.py`, `src/utils/visualization.py` | `load_mnist()` funcional, data augmentation y utilidades de visualización |
 | Integrante 2 | Red neuronal y entrenamiento | `src/neural_network/*`, `src/training/train.py` | Modelo entrenado entregado como `models/modelo_entrenado_mnist.npz` (guardado base: `models/model.npz`) |
 | Integrante 3 | Evaluación e interfaz | `src/evaluation/evaluate.py`, `src/interface/app.py` | Métricas en `results/` e interfaz funcional |
 
@@ -38,6 +40,7 @@ Construir un reconocedor de dígitos manuscritos que:
 
 ```text
 src/data/dataset.py
+src/data/augmentation.py
 src/utils/visualization.py
 data/                     (solo lectura/escritura de MNIST)
 ```
@@ -74,7 +77,14 @@ Entregar datos de MNIST listos para entrenamiento e inferencia, con formas y ran
    - Aceptar imágenes 1D de 784 o 2D de `28 x 28`.
    - No cargar MNIST dentro de este módulo.
 
-5. **Crear pruebas básicas en `tests/`.**
+5. **Implementar `src/data/augmentation.py`.**
+   - `normalize_geometry(images)`: replica la geometría de `preprocess_canvas()`.
+   - `augment_batch(images, labels, seed=None)`: rotación ±15°, shift ±3 px, zoom 0.85x-1.15x y variación de grosor.
+   - `build_augmented_dataset(images, labels, copies=1, seed=None)`.
+   - Usar solo NumPy y Pillow (sin scipy ni frameworks de deep learning).
+   - Objetivo: mitigar el domain shift entre MNIST y los dibujos de usuario.
+
+6. **Crear pruebas básicas en `tests/`.**
    - `load_mnist()` devuelve 4 arreglos.
    - Formas y rangos correctos.
    - `plot_digit` y `plot_grid` no fallan con datos sintéticos.
@@ -93,6 +103,7 @@ Entregar datos de MNIST listos para entrenamiento e inferencia, con formas y ran
 - [ ] Píxeles en `[0, 1]`.
 - [ ] Etiquetas enteras en `[0, 9]`.
 - [ ] `plot_digit()` y `plot_grid()` funcionan con datos sintéticos.
+- [ ] `src/data/augmentation.py` funciona usando solo NumPy y Pillow.
 - [ ] No se usan frameworks prohibidos.
 - [ ] No se suben los datos pesados al repositorio.
 
@@ -114,7 +125,7 @@ models/                   (escritura del modelo entrenado)
 
 ### 4.2 Objetivo
 
-Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y guardar sus parámetros en `models/model.npz`. El artefacto entregado para la integración se conserva como `models/modelo_entrenado_mnist.npz`.
+Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST (normalizando su geometría y aplicando data augmentation) y guardar sus parámetros en `models/modelo_entrenado_mnist.npz`.
 
 ### 4.3 Tareas
 
@@ -147,12 +158,12 @@ Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y
    - `step(model, gradients)` actualiza in-place.
 
 6. **Implementar el entrenamiento.**
-   - `train(model, x_train, y_train, epochs=10, batch_size=64, learning_rate=0.1, seed=None, verbose=True)`.
+   - `train(model, x_train, y_train, epochs=10, batch_size=64, learning_rate=0.1, seed=None, verbose=True)` (el valor por defecto de `train()` sigue siendo 10).
    - One-hot interno.
    - Mezcla reproducible por época.
    - Mini-lotes.
    - Historial `{"loss": [...], "accuracy": [...]}`.
-   - `main()` carga MNIST, entrena y guarda `models/model.npz`. El artefacto entregado se renombra a `models/modelo_entrenado_mnist.npz`.
+   - `main()` normaliza la geometría de MNIST, genera el dataset aumentado (60.000 → 120.000 muestras), entrena 20 épocas y guarda en `models/modelo_entrenado_mnist.npz` (acepta `--output` para otra ruta).
 
 7. **Validar numéricamente.**
    - Gradientes con diferencias finitas en un lote pequeño.
@@ -181,6 +192,7 @@ Implementar desde cero una red neuronal `784 -> H -> 10`, entrenarla con MNIST y
 - [ ] Backpropagation devuelve las 4 claves.
 - [ ] SGD actualiza pesos y sesgos.
 - [ ] `train()` reduce la pérdida en un subconjunto pequeño.
+- [ ] `main()` entrena 20 épocas con data augmentation y guarda `models/modelo_entrenado_mnist.npz`.
 - [ ] `models/model.npz` se guarda y se carga sin `pickle`; el artefacto entregado `models/modelo_entrenado_mnist.npz` existe y se carga correctamente.
 - [ ] `predict()` devuelve dígitos `0..9`.
 - [ ] No se usan frameworks prohibidos.

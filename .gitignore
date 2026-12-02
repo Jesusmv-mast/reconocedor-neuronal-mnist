@@ -24,3 +24,5 @@ data/openml/
 # Modelos entrenados y resultados
 models/*.npz
 results/
+
+test_drawings/

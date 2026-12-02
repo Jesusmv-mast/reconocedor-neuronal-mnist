@@ -9,6 +9,7 @@ capas, pesos, forward propagation ni entrenamiento.
 
 from __future__ import annotations
 
+from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -300,7 +301,7 @@ class DigitRecognizerApp:
                 ("Archivo PNG", "*.png"),
                 ("Todos los archivos", "*.*"),
             ],
-            initialdir=r"C:\2 SEM 2026\Estructura de datos II\Proyecto-feria\reconocedor-neuronal-mnist",
+            initialdir=str(Path(__file__).resolve().parent.parent.parent),
         )
 
         # Si el usuario canceló el diálogo, no hacer nada

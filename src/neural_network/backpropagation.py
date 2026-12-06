@@ -7,7 +7,7 @@ Convención del contrato:
 ``X: (N, 784)``, ``W1: (784, H)``, ``b1: (H,)``,
 ``W2: (H, 10)``, ``b2: (10,)`` y ``A2: (N, 10)``.
 """
-
+ 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -80,14 +80,14 @@ def backward(
     _, activation_derivative = get_activation(model.hidden_activation)
 
     # Softmax + Cross-Entropy ya entrega dZ2 promediado por el lote.
-    dz2 = cross_entropy_gradient(y_true, a2)
+    dz2 = cross_entropy_gradient(y_true, a2) # error de salida
 
-    dw2 = a1.T @ dz2
-    db2 = np.sum(dz2, axis=0)
+    dw2 = a1.T @ dz2    # cuanto contribuyo cada neurona oculta al error de salida
+    db2 = np.sum(dz2, axis=0)   # suma los errores del lote para el sesgo de salida
 
-    da1 = dz2 @ model.W2.T
-    dz1 = da1 * activation_derivative(z1)
-    dw1 = a0.T @ dz1
+    da1 = dz2 @ model.W2.T      # propaga el error desde la salida hacia la capa oculta.
+    dz1 = da1 * activation_derivative(z1)   # filtra ese error mediante la derivada de ReLU: donde ReLU había dado cero, el gradiente no pasa
+    dw1 = a0.T @ dz1    # dW1 y db1 son los gradientes de la primera capa
     db1 = np.sum(dz1, axis=0)
 
     return {

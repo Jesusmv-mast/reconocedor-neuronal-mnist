@@ -6,7 +6,7 @@ Responsable: Integrante 2.
 Todas las funciones trabajan con arreglos de NumPy y asumen la convención
 del contrato: lotes con forma ``(N, D)``.
 """
-
+ 
 from __future__ import annotations
 
 from collections.abc import Callable

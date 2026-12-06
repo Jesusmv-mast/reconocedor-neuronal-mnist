@@ -15,7 +15,7 @@ from src.neural_network.backpropagation import backward
 from src.neural_network.loss import cross_entropy
 from src.neural_network.model import NeuralNetwork
 from src.neural_network.optimizer import SGD
-
+ 
 
 def _one_hot(labels: np.ndarray, num_classes: int = 10) -> np.ndarray:
     """Convierte etiquetas enteras ``(N,)`` en una matriz ``(N, C)``."""

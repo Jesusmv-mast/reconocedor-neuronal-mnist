@@ -10,7 +10,7 @@ muestras en las filas.
 from __future__ import annotations
 
 import numpy as np
-
+ 
 
 def _validate_shapes(y_true: np.ndarray, y_pred: np.ndarray) -> None:
     """Valida que las etiquetas y las predicciones tengan la misma forma."""

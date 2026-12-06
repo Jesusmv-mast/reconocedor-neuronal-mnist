@@ -7,7 +7,7 @@ Convención del contrato:
 ``X: (N, 784)``, ``W1: (784, H)``, ``b1: (H,)``,
 ``W2: (H, 10)``, ``b2: (10,)`` y ``A2: (N, 10)``.
 """
-
+ 
 from __future__ import annotations
 
 from pathlib import Path
@@ -60,7 +60,7 @@ class NeuralNetwork:
             raise ValueError("hidden_size debe ser positivo.")
         if output_size <= 0:
             raise ValueError("output_size debe ser positivo.")
-
+    
         self.input_size = int(input_size)
         self.hidden_size = int(hidden_size)
         self.output_size = int(output_size)

@@ -63,7 +63,6 @@ diferencia se conoce como **domain gap** o **domain shift**.
 - Demo web que ejecuta el modelo real en el navegador.
 - Evaluación con exactitud, matriz de confusión y métricas por clase.
 - 79 pruebas automáticas.
-- Materiales de exposición, tríptico y guion de diapositivas en `docs/`.
 
 ---
 
@@ -165,7 +164,7 @@ reconocedor-neuronal-mnist/
 │   ├── interface/         Interfaz Tkinter
 │   └── utils/             Utilidades de visualización
 ├── tests/                 79 pruebas automáticas
-├── docs/                  Página web, demo y materiales de exposición
+├── docs/                  Página web y demo
 │   ├── index.html
 │   ├── styles.css
 │   ├── script.js
@@ -357,13 +356,11 @@ tamaño o estar sobre fondo blanco. La red aprendía una geometría y recibía o
 
 ## Documentación adicional
 
-- [P1 — Contexto y datos](docs/P1_Contexto_Datos_Explicacion.md)
-- [P2 — Modelo](docs/P2_Modelo_Explicacion.md)
-- [P2 — Guion de exposición](docs/P2_Guion_Exposicion.md)
-- [P3 — Dominio y resultados](docs/P3_Dominio_Resultados_Explicacion.md)
-- [Contenido del tríptico](docs/Triptico_Contenido.md)
-- [Guion de diapositivas](docs/Guion_Diapositivas.md)
 - [Documentación de la página web](docs/WEB_README.md)
+- [Plan de trabajo](docs/PLAN_TRABAJO.md)
+- [Contrato de integración](docs/CONTRATO_INTEGRACION.md)
+
+> Los materiales de exposición se conservan localmente fuera del repositorio.
 
 ---
 
